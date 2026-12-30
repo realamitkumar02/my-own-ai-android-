@@ -210,7 +210,8 @@ jobs:
           local.properties
           *.iml
           EOF
-
+            - name: Enable AndroidX
+        run: echo "android.useAndroidX=true" > gradle.properties
 
 
       - name: Setup Java
