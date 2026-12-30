@@ -211,11 +211,7 @@ jobs:
           *.iml
           EOF
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git diff --cached --quiet || git commit -m "Generate MY OWN AI Android project"
-          git push
+
 
       - name: Setup Java
         uses: actions/setup-java@v4
