@@ -30,6 +30,7 @@ private const val API_URL =
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContent {
             MyOwnAIApp()
         }
@@ -52,19 +53,23 @@ suspend fun askPythonBrain(
         connection.useCaches = false
 
         connection.setRequestProperty(
-            "Authorization", "Bearer $apiKey"
+            "Authorization",
+            "Bearer $apiKey"
         )
 
         connection.setRequestProperty(
-            "Content-Type", "application/json; charset=utf-8"
+            "Content-Type",
+            "application/json; charset=utf-8"
         )
 
         connection.setRequestProperty(
-            "Accept", "application/json"
+            "Accept",
+            "application/json"
         )
 
         connection.setRequestProperty(
-            "ngrok-skip-browser-warning", "true"
+            "ngrok-skip-browser-warning",
+            "true"
         )
 
         val payload = JSONObject()
@@ -88,8 +93,7 @@ suspend fun askPythonBrain(
         } ?: ""
 
         if (!result.trimStart().startsWith("{")) {
-            return@withContext
-                "Server ने JSON के बजाय HTML भेजा। HTTP: $status. Colab और ngrok Server चेक करें।"
+            return@withContext "Server ने JSON के बजाय HTML भेजा। HTTP: $status. Colab और ngrok Server चेक करें।"
         }
 
         val json = try {
@@ -99,7 +103,10 @@ suspend fun askPythonBrain(
         }
 
         if (status in 200..299) {
-            json.optString("answer", "जवाब नहीं मिला।")
+            json.optString(
+                "answer",
+                "जवाब नहीं मिला।"
+            )
         } else {
             when (status) {
                 401 -> "API Key गलत है।"
@@ -122,9 +129,17 @@ suspend fun askPythonBrain(
 @Composable
 fun MyOwnAIApp() {
 
-    var message by remember { mutableStateOf("") }
-    var apiKey by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
+    var message by remember {
+        mutableStateOf("")
+    }
+
+    var apiKey by remember {
+        mutableStateOf("")
+    }
+
+    var loading by remember {
+        mutableStateOf(false)
+    }
 
     val chats = remember {
         mutableStateListOf<Pair<String, Boolean>>()
@@ -133,6 +148,7 @@ fun MyOwnAIApp() {
     val scope = rememberCoroutineScope()
 
     MaterialTheme {
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -141,25 +157,34 @@ fun MyOwnAIApp() {
         ) {
 
             Text(
-                "MY OWN AI",
+                text = "MY OWN AI",
                 color = Color(0xFFFF3046),
                 fontSize = 26.sp
             )
 
             Text(
-                "Connected to Python Brain",
+                text = "Connected to Python Brain",
                 color = Color(0xFF4CAF50),
                 fontSize = 13.sp
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(
+                modifier = Modifier.height(16.dp)
+            )
 
             OutlinedTextField(
                 value = apiKey,
-                onValueChange = { apiKey = it },
-                label = { Text("Private API Key") },
-                placeholder = { Text("Enter your API Key") },
-                visualTransformation = PasswordVisualTransformation(),
+                onValueChange = {
+                    apiKey = it
+                },
+                label = {
+                    Text("Private API Key")
+                },
+                placeholder = {
+                    Text("Enter your API Key")
+                },
+                visualTransformation =
+                    PasswordVisualTransformation(),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -172,40 +197,54 @@ fun MyOwnAIApp() {
                 )
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(
+                modifier = Modifier.height(12.dp)
+            )
 
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement =
+                    Arrangement.spacedBy(10.dp)
             ) {
+
                 items(chats) { chat ->
+
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                if (chat.second)
+                                if (chat.second) {
                                     Color(0xFF252A35)
-                                else
-                                    Color(0xFF171D25),
+                                } else {
+                                    Color(0xFF171D25)
+                                },
                                 RoundedCornerShape(12.dp)
                             )
                             .padding(12.dp)
                     ) {
+
                         Text(
-                            if (chat.second) "You" else "MY OWN AI",
-                            color = if (chat.second)
+                            text = if (chat.second) {
+                                "You"
+                            } else {
+                                "MY OWN AI"
+                            },
+                            color = if (chat.second) {
                                 Color(0xFFFFB74D)
-                            else
-                                Color(0xFFFF3046),
+                            } else {
+                                Color(0xFFFF3046)
+                            },
                             fontSize = 12.sp
                         )
 
-                        Spacer(modifier = Modifier.height(5.dp))
+                        Spacer(
+                            modifier = Modifier.height(5.dp)
+                        )
 
                         Text(
-                            chat.first,
+                            text = chat.first,
                             color = Color.White,
                             fontSize = 15.sp
                         )
@@ -214,17 +253,25 @@ fun MyOwnAIApp() {
             }
 
             if (loading) {
+
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
                     color = Color(0xFFFF3046)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+
+                Spacer(
+                    modifier = Modifier.height(8.dp)
+                )
             }
 
             OutlinedTextField(
                 value = message,
-                onValueChange = { message = it },
-                placeholder = { Text("Ask anything...") },
+                onValueChange = {
+                    message = it
+                },
+                placeholder = {
+                    Text("Ask anything...")
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !loading,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -235,22 +282,29 @@ fun MyOwnAIApp() {
                 )
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(
+                modifier = Modifier.height(8.dp)
+            )
 
             Button(
                 onClick = {
+
                     val question = message.trim()
                     val key = apiKey.trim()
 
-                    if (question.isNotEmpty() &&
+                    if (
+                        question.isNotEmpty() &&
                         key.isNotEmpty() &&
                         !loading
                     ) {
+
                         chats.add(question to true)
+
                         message = ""
                         loading = true
 
                         scope.launch {
+
                             val answer = askPythonBrain(
                                 question,
                                 key
@@ -259,11 +313,15 @@ fun MyOwnAIApp() {
                             chats.add(answer to false)
                             loading = false
                         }
+
                     } else if (key.isEmpty()) {
+
                         chats.add(
                             "पहले अपनी Private API Key डालें।" to false
                         )
+
                     } else if (question.isEmpty()) {
+
                         chats.add(
                             "कृपया अपना सवाल लिखें।" to false
                         )
@@ -275,8 +333,13 @@ fun MyOwnAIApp() {
                     containerColor = Color(0xFFFF3046)
                 )
             ) {
+
                 Text(
-                    if (loading) "Please wait..." else "SEND",
+                    text = if (loading) {
+                        "Please wait..."
+                    } else {
+                        "SEND"
+                    },
                     color = Color.White
                 )
             }
