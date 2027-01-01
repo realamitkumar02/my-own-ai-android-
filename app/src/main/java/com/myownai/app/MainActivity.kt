@@ -1,3 +1,4 @@
+
 package com.myownai.app
 
 import android.os.Bundle
@@ -48,20 +49,22 @@ suspend fun askPythonBrain(
         connection.connectTimeout = 20000
         connection.readTimeout = 60000
         connection.doOutput = true
+        connection.useCaches = false
 
         connection.setRequestProperty(
-            "Authorization",
-            "Bearer $apiKey"
+            "Authorization", "Bearer $apiKey"
         )
 
         connection.setRequestProperty(
-            "Content-Type",
-            "application/json"
+            "Content-Type", "application/json; charset=utf-8"
         )
 
         connection.setRequestProperty(
-            "ngrok-skip-browser-warning",
-            "true"
+            "Accept", "application/json"
+        )
+
+        connection.setRequestProperty(
+            "ngrok-skip-browser-warning", "true"
         )
 
         val payload = JSONObject()
@@ -80,23 +83,37 @@ suspend fun askPythonBrain(
             connection.errorStream
         }
 
-        val result = stream.bufferedReader().use {
+        val result = stream?.bufferedReader()?.use {
             it.readText()
+        } ?: ""
+
+        if (!result.trimStart().startsWith("{")) {
+            return@withContext
+                "Server ने JSON के बजाय HTML भेजा। HTTP: $status. Colab और ngrok Server चेक करें।"
         }
 
-        val json = JSONObject(result)
+        val json = try {
+            JSONObject(result)
+        } catch (e: Exception) {
+            return@withContext "Server का जवाब समझ नहीं आया।"
+        }
 
         if (status in 200..299) {
-            json.optString("answer", "No answer received")
+            json.optString("answer", "जवाब नहीं मिला।")
         } else {
             when (status) {
                 401 -> "API Key गलत है।"
                 400 -> "सवाल सही तरीके से नहीं भेजा गया।"
                 500 -> "Python Brain में Error आया।"
-                else -> "Server Error: $status"
+                else -> json.optString(
+                    "error",
+                    "Server Error: $status"
+                )
             }
         }
 
+    } catch (e: Exception) {
+        "Connection Error: ${e.message ?: "Network problem"}"
     } finally {
         connection.disconnect()
     }
@@ -116,7 +133,6 @@ fun MyOwnAIApp() {
     val scope = rememberCoroutineScope()
 
     MaterialTheme {
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -132,122 +148,137 @@ fun MyOwnAIApp() {
 
             Text(
                 "Connected to Python Brain",
-                color = Color(0xFF00D9FF),
+                color = Color(0xFF4CAF50),
                 fontSize = 13.sp
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
                 value = apiKey,
                 onValueChange = { apiKey = it },
+                label = { Text("Private API Key") },
+                placeholder = { Text("Enter your API Key") },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text("Enter API Key")
-                },
-                label = {
-                    Text("Private API Key")
-                },
-                visualTransformation =
-                    PasswordVisualTransformation(),
-                singleLine = true
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedBorderColor = Color(0xFFFF3046),
+                    unfocusedBorderColor = Color.Gray,
+                    focusedLabelColor = Color(0xFFFF3046),
+                    unfocusedLabelColor = Color.LightGray
+                )
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement =
-                    Arrangement.spacedBy(12.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-
                 items(chats) { chat ->
-
-                    Text(
-                        chat.first,
-                        color = Color.White,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
                                 if (chat.second)
-                                    Color(0xFF263344)
+                                    Color(0xFF252A35)
                                 else
-                                    Color(0xFF20232B),
+                                    Color(0xFF171D25),
                                 RoundedCornerShape(12.dp)
                             )
-                            .padding(14.dp)
-                    )
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            if (chat.second) "You" else "MY OWN AI",
+                            color = if (chat.second)
+                                Color(0xFFFFB74D)
+                            else
+                                Color(0xFFFF3046),
+                            fontSize = 12.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(5.dp))
+
+                        Text(
+                            chat.first,
+                            color = Color.White,
+                            fontSize = 15.sp
+                        )
+                    }
                 }
             }
 
             if (loading) {
-                CircularProgressIndicator(
-                    color = Color(0xFF00D9FF)
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFFFF3046)
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                OutlinedTextField(
-                    value = message,
-                    onValueChange = { message = it },
-                    modifier = Modifier.weight(1f),
-                    placeholder = {
-                        Text("Ask anything...")
-                    },
-                    singleLine = true
+            OutlinedTextField(
+                value = message,
+                onValueChange = { message = it },
+                placeholder = { Text("Ask anything...") },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !loading,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedBorderColor = Color(0xFFFF3046),
+                    unfocusedBorderColor = Color.Gray
                 )
+            )
 
-                Spacer(Modifier.width(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-                Button(
-                    enabled = !loading,
-                    onClick = {
+            Button(
+                onClick = {
+                    val question = message.trim()
+                    val key = apiKey.trim()
 
-                        val question = message.trim()
-                        val key = apiKey.trim()
-
-                        if (question.isEmpty()) {
-                            return@Button
-                        }
-
-                        if (key.isEmpty()) {
-                            chats.add(
-                                "पहले API Key डालें।" to false
-                            )
-                            return@Button
-                        }
-
+                    if (question.isNotEmpty() &&
+                        key.isNotEmpty() &&
+                        !loading
+                    ) {
                         chats.add(question to true)
                         message = ""
                         loading = true
 
                         scope.launch {
-                            try {
-                                val answer =
-                                    askPythonBrain(question, key)
+                            val answer = askPythonBrain(
+                                question,
+                                key
+                            )
 
-                                chats.add(answer to false)
-
-                            } catch (e: Exception) {
-
-                                chats.add(
-                                    "Connection Error: " +
-                                    (e.message ?: "Unknown error")
-                                    to false
-                                )
-
-                            } finally {
-                                loading = false
-                            }
+                            chats.add(answer to false)
+                            loading = false
                         }
+                    } else if (key.isEmpty()) {
+                        chats.add(
+                            "पहले अपनी Private API Key डालें।" to false
+                        )
+                    } else if (question.isEmpty()) {
+                        chats.add(
+                            "कृपया अपना सवाल लिखें।" to false
+                        )
                     }
-                ) {
-                    Text("Send")
-                }
+                },
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFFF3046)
+                )
+            ) {
+                Text(
+                    if (loading) "Please wait..." else "SEND",
+                    color = Color.White
+                )
             }
         }
     }
